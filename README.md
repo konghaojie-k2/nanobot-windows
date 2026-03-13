@@ -99,6 +99,8 @@ nanobot-windows/
 └── README.md
 ```
 
+> **注意**：`Nanobot.exe` 和 `nanobot_src/` 目录较大，已提交到仓库。如需自行打包，可参考 `build.bat`。
+
 ## 日志位置
 
 运行时日志保存在：`%USERPROFILE%\.nanobot\logs\nanobot.log`
