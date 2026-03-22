@@ -1,606 +1,718 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nanobot 配置向导</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        .container {
-            max-width: 700px;
-            margin: 0 auto;
-        }
-        .header {
-            text-align: center;
-            color: white;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
-        .header p {
-            opacity: 0.9;
-        }
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 30px;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-        }
-        .card h2 {
-            color: #333;
-            margin-bottom: 20px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #f0f0f0;
-            font-size: 1.3em;
-        }
-        .form-group {
-            margin-bottom: 20px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: 500;
-        }
-        .form-group input, .form-group select, .form-group textarea {
-            width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 14px;
-            transition: border-color 0.3s;
-        }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-        .form-group textarea {
-            resize: vertical;
-            min-height: 80px;
-            font-family: monospace;
-        }
-        .form-group .hint {
-            font-size: 12px;
-            color: #888;
-            margin-top: 5px;
-        }
-        .checkbox-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .checkbox-group input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-        }
-        .btn {
-            display: inline-block;
-            padding: 14px 40px;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-            text-decoration: none;
-            text-align: center;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            width: 100%;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-        .btn-secondary {
-            background: #f5f5f5;
-            color: #333;
-            margin-right: 10px;
-        }
-        .btn-secondary:hover {
-            background: #e0e0e0;
-        }
-        .status {
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            display: none;
-        }
-        .status.success {
-            background: #d4edda;
-            color: #155724;
-            display: block;
-        }
-        .status.error {
-            background: #f8d7da;
-            color: #721c24;
-            display: block;
-        }
-        .tabs {
-            display: flex;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #f0f0f0;
-        }
-        .tab {
-            padding: 12px 24px;
-            cursor: pointer;
-            border: none;
-            background: none;
-            font-size: 15px;
-            color: #888;
-            border-bottom: 2px solid transparent;
-            margin-bottom: -2px;
-            transition: all 0.3s;
-        }
-        .tab.active {
-            color: #667eea;
-            border-bottom-color: #667eea;
-        }
-        .tab-content {
-            display: none;
-        }
-        .tab-content.active {
-            display: block;
-        }
-        .provider-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        .provider-option {
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.3s;
-        }
-        .provider-option:hover {
-            border-color: #667eea;
-        }
-        .provider-option.selected {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-        .provider-option img {
-            width: 32px;
-            height: 32px;
-            margin-bottom: 5px;
-        }
-        .footer {
-            text-align: center;
-            color: white;
-            opacity: 0.8;
-            margin-top: 20px;
-            font-size: 14px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nanobot - Windows AI 助手</title>
+  <style>
+    :root {
+      --primary: #667eea; --primary-dark: #5568d3;
+      --bg: #f0f2f5; --card: #ffffff;
+      --text: #1f2937; --text-secondary: #6b7280;
+      --border: #e5e7eb;
+      --success: #10b981; --danger: #ef4444; --warn: #f59e0b;
+      --radius: 12px; --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #0f1117; --card: #1a1d27;
+      --text: #e5e7eb; --text-secondary: #9ca3af;
+      --border: #2d3748; --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; transition: background 0.3s, color 0.3s;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .topbar-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .topbar-title h1 { font-size: 1.5rem; font-weight: 700; }
+    .topbar-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s; color: var(--text);
+    }
+    .icon-btn:hover { background: var(--border); }
+
+    /* Status cards */
+    .status-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    .stat-card .label { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 6px; }
+    .stat-card .value { font-size: 1rem; font-weight: 600; }
+    .stat-card .value.green { color: var(--success); }
+    .stat-card .value.red   { color: var(--danger); }
+    .stat-card .value.gray  { color: var(--text-secondary); }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 4px; margin-bottom: 20px;
+      background: var(--card); border-radius: var(--radius);
+      padding: 4px; border: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .tab {
+      flex: 1; min-width: 80px; padding: 9px 12px; border: none;
+      border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+      font-weight: 500; background: transparent;
+      color: var(--text-secondary); transition: all 0.2s; white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); background: var(--bg); }
+    .tab.active { background: var(--primary); color: #fff; }
+
+    /* Card */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      padding: 28px; margin-bottom: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+    .card-title {
+      font-size: 1.1rem; font-weight: 600; margin-bottom: 20px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Form */
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; font-size: 0.82rem; font-weight: 500;
+      margin-bottom: 6px; color: var(--text-secondary);
+    }
+    .form-group input[type="text"],
+    .form-group input[type="password"],
+    .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem;
+      background: var(--bg); color: var(--text); transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none; border-color: var(--primary);
+    }
+    .form-hint { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; }
+    code { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-size: 0.85em; }
+
+    /* Provider grid */
+    .provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .provider-card {
+      padding: 14px 8px; border: 2px solid var(--border);
+      border-radius: 10px; cursor: pointer; text-align: center;
+      transition: all 0.2s; background: var(--bg);
+    }
+    .provider-card:hover { border-color: var(--primary); }
+    .provider-card.selected { border-color: var(--primary); background: #eef0ff; }
+    [data-theme="dark"] .provider-card.selected { background: #1e2147; }
+    .provider-card .icon { font-size: 1.5rem; margin-bottom: 4px; }
+    .provider-card .name { font-size: 0.8rem; font-weight: 600; }
+    .provider-card .free { font-size: 0.65rem; color: var(--success); margin-top: 2px; }
+
+    /* Toggle */
+    .toggle-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; background: #ccc;
+      border-radius: 24px; transition: 0.3s; cursor: pointer;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute; width: 18px; height: 18px;
+      left: 3px; bottom: 3px; background: #fff;
+      border-radius: 50%; transition: 0.3s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--primary); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+    .btn {
+      padding: 10px 24px; border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; display: inline-flex;
+      align-items: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-full { width: 100%; justify-content: center; margin-top: 0; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 20px; right: 20px; z-index: 9999;
+      padding: 12px 20px; border-radius: 10px; color: #fff;
+      font-size: 0.88rem; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      transform: translateX(120%); transition: transform 0.3s ease;
+      max-width: 320px;
+    }
+    .toast.show { transform: translateX(0); }
+    .toast.success { background: var(--success); }
+    .toast.error   { background: var(--danger); }
+    .toast.info    { background: var(--primary); }
+
+    /* Log panel */
+    .log-panel {
+      background: #0d1117; border-radius: 10px;
+      border: 1px solid #30363d; overflow: hidden;
+    }
+    .log-toolbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px; background: #161b22;
+      border-bottom: 1px solid #30363d;
+    }
+    .log-toolbar .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .log-toolbar .dot.red { background: #ff5f57; }
+    .log-toolbar .dot.yel { background: #febc2e; }
+    .log-toolbar .dot.grn { background: #28c840; }
+    .log-toolbar .title { color: #8b949e; font-size: 0.72rem; margin-left: 8px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-content {
+      height: 300px; overflow-y: auto; padding: 12px 14px;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.73rem; color: #c9d1d9; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .log-content::-webkit-scrollbar { width: 6px; }
+    .log-content::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+    .log-empty { color: #484f58; text-align: center; margin-top: 80px; line-height: 1.8; }
+
+    /* Divider */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* Update badge */
+    .update-banner {
+      background: #fef3c7; border: 1px solid #f59e0b;
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 0.82rem; color: #92400e; margin-bottom: 16px;
+      display: none;
+    }
+    .update-banner.show { display: block; }
+
+    @media (max-width: 600px) {
+      .status-bar { grid-template-columns: 1fr; }
+      .provider-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🤖 Nanobot</h1>
-            <p>超轻量级个人 AI 助手</p>
+<div class="container">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>🤖 Nanobot</h1>
+      <span id="runBadge" class="run-badge" style="display:none;font-size:0.7rem;padding:2px 10px;border-radius:20px;background:#d1fae5;color:#065f46;font-weight:600">运行中</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="toggleTheme()" title="切换主题" id="themeBtn">🌙</button>
+      <button class="icon-btn" onclick="loadConfig()" title="刷新配置">🔄</button>
+    </div>
+  </div>
+
+  <!-- Status cards -->
+  <div class="status-bar">
+    <div class="stat-card">
+      <div class="label">Nanobot 版本</div>
+      <div class="value" id="statVersion">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">进程状态</div>
+      <div class="value gray" id="statPID">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">运行时长</div>
+      <div class="value gray" id="statUptime">—</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('config')">⚙️ 配置</button>
+    <button class="tab" onclick="switchTab('feishu')">📱 飞书</button>
+    <button class="tab" onclick="switchTab('start')">🚀 启动</button>
+    <button class="tab" onclick="switchTab('logs')">📋 日志</button>
+  </div>
+
+  <!-- ── Config page ───────────────────────── -->
+  <div id="page-config">
+    <div class="card">
+      <div class="card-title">🧠 选择大模型提供商</div>
+
+      <div class="update-banner" id="updateBanner">
+        ⚠️ 有新版本可用！请运行 <code>pip install nanobot-ai -U</code> 升级
+      </div>
+
+      <div class="provider-grid">
+        <div class="provider-card selected" data-provider="openrouter" onclick="selectProvider(this)">
+          <div class="icon">🌐</div><div class="name">OpenRouter</div><div class="free">⭐ 推荐 · 免费额度</div>
         </div>
-
-        <div class="status" id="status"></div>
-
-        <div class="card">
-            <div class="tabs">
-                <button class="tab active" onclick="switchTab('provider')">1. 大模型配置</button>
-                <button class="tab" onclick="switchTab('feishu')">2. 飞书配置</button>
-                <button class="tab" onclick="switchTab('start')">3. 启动</button>
-            </div>
-
-            <!-- 大模型配置 -->
-            <div class="tab-content active" id="tab-provider">
-                <h2>选择大模型提供商</h2>
-                <div class="provider-grid">
-                    <!-- 中国厂商 -->
-                    <div class="provider-option selected" onclick="selectProvider('bailian')">
-                        <div>🔴</div>
-                        <div>阿里云百炼</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('deepseek')">
-                        <div>🔷</div>
-                        <div>DeepSeek</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('moonshot')">
-                        <div>🌙</div>
-                        <div>Moonshot (月之暗面)</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('zhipuai')">
-                        <div>🟢</div>
-                        <div>智谱 AI</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('qwen')">
-                        <div>🐱</div>
-                        <div>通义千问</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('siliconflow')">
-                        <div>🔶</div>
-                        <div>SiliconFlow</div>
-                    </div>
-                    <!-- 国外厂商 -->
-                    <div class="provider-option" onclick="selectProvider('openrouter')">
-                        <div>🌐</div>
-                        <div>OpenRouter</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('openai')">
-                        <div>🔵</div>
-                        <div>OpenAI</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('anthropic')">
-                        <div>🟣</div>
-                        <div>Anthropic</div>
-                    </div>
-                    <div class="provider-option" onclick="selectProvider('azure')">
-                        <div>☁️</div>
-                        <div>Azure OpenAI</div>
-                    </div>
-                </div>
-
-                <div class="form-group" id="baseUrlGroup">
-                    <label>Base URL <span style="color:#888;font-weight:normal;font-size:12px;">(可选)</span></label>
-                    <input type="text" id="baseUrl" placeholder="留空使用默认端点">
-                    <div class="hint" id="baseUrlHint">百炼: https://coding.dashscope.aliyuncs.com/v1</div>
-                </div>
-
-                <div class="form-group">
-                    <label>API Key</label>
-                    <input type="password" id="apiKey" placeholder="请输入 API Key">
-                    <div class="hint" id="apiKeyHint">阿里云百炼 API Key，可在 bailian.console.aliyun.com 获取</div>
-                </div>
-
-                <div class="form-group">
-                    <label>选择模型</label>
-                    <select id="model">
-                        <!-- 阿里云百炼 -->
-                        <option value="bailian/qwen3.5-plus">百炼 Qwen 3.5 Plus</option>
-                        <option value="bailian/qwen3-max-2026-01-23">百炼 Qwen 3 Max</option>
-                        <option value="bailian/qwen3-coder-plus">百炼 Qwen 3 Coder Plus</option>
-                        <option value="bailian/qwen3-coder-next">百炼 Qwen 3 Coder Next</option>
-                        <option value="bailian/glm-5">百炼 GLM-5</option>
-                        <option value="bailian/glm-4.7">百炼 GLM-4.7</option>
-                        <option value="bailian/kimi-k2.5">百炼 Kimi K2.5</option>
-                        <option value="bailian/MiniMax-M2.5">百炼 MiniMax M2.5</option>
-                        <!-- DeepSeek -->
-                        <option value="deepseek/deepseek-chat">DeepSeek Chat</option>
-                        <option value="deepseek/deepseek-coder">DeepSeek Coder</option>
-                        <!-- Moonshot -->
-                        <option value="moonshot/moonshot-v1-8k">Moonshot V1 8K</option>
-                        <option value="moonshot/moonshot-v1-32k">Moonshot V1 32K</option>
-                        <option value="moonshot/moonshot-v1-128k">Moonshot V1 128K</option>
-                        <!-- 智谱 AI -->
-                        <option value="zhipuai/glm-4-flash">智谱 GLM-4-Flash</option>
-                        <option value="zhipuai/glm-4">智谱 GLM-4</option>
-                        <!-- 通义千问 -->
-                        <option value="qwen/qwen-turbo">通义千问 Turbo</option>
-                        <option value="qwen/qwen-plus">通义千问 Plus</option>
-                        <option value="qwen/qwen-max">通义千问 Max</option>
-                        <!-- Claude -->
-                        <option value="anthropic/claude-opus-4-5">Claude Opus 4.5</option>
-                        <option value="anthropic/claude-sonnet-4-20250514">Claude Sonnet 4</option>
-                        <!-- OpenAI -->
-                        <option value="openai/gpt-4o">GPT-4o</option>
-                        <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
-                        <option value="openai/gpt-4-turbo">GPT-4 Turbo</option>
-                    </select>
-                </div>
-
-                <button class="btn btn-primary" onclick="saveProvider()">保存并下一步</button>
-            </div>
-
-            <!-- 飞书配置 -->
-            <div class="tab-content" id="tab-feishu">
-                <h2>飞书机器人配置</h2>
-                
-                <div class="checkbox-group" style="margin-bottom: 20px;">
-                    <input type="checkbox" id="enableFeishu" onchange="toggleFeishu()">
-                    <label for="enableFeishu">启用飞书机器人</label>
-                </div>
-
-                <div id="feishuConfig">
-                    <div class="form-group">
-                        <label>App ID</label>
-                        <input type="text" id="feishuAppId" placeholder="cli_xxx">
-                        <div class="hint">在飞书开放平台 → 凭证与基础信息 中获取</div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>App Secret</label>
-                        <input type="password" id="feishuAppSecret" placeholder="请输入 App Secret">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Verification Token (可选)</label>
-                        <input type="text" id="feishuVerificationToken" placeholder="用于验证请求">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Encrypt Key (可选)</label>
-                        <input type="text" id="feishuEncryptKey" placeholder="用于消息解密">
-                    </div>
-
-                    <div class="form-group">
-                        <label>允许的用户</label>
-                        <input type="text" id="feishuAllowFrom" placeholder="ou_xxx, ou_yyy (多个用逗号分隔，留空则允许所有人)">
-                        <div class="hint">用户的 open_id，可在 nanobot 日志中查看</div>
-                    </div>
-
-                    <div class="checkbox-group">
-                        <input type="checkbox" id="feishuMention" checked>
-                        <label for="feishuMention">仅在 @mention 时响应 (群聊)</label>
-                    </div>
-                </div>
-
-                <button class="btn btn-secondary" onclick="switchTab('provider')">上一步</button>
-                <button class="btn btn-primary" onclick="saveFeishu()">保存并下一步</button>
-            </div>
-
-            <!-- 启动 -->
-            <div class="tab-content" id="tab-start">
-                <h2>启动 Nanobot</h2>
-                
-                <div class="form-group">
-                    <label>运行模式</label>
-                    <select id="runMode">
-                        <option value="gateway">Gateway 模式 (推荐)</option>
-                        <option value="agent">Agent 模式 (命令行对话)</option>
-                    </select>
-                </div>
-
-                <div id="gatewayInfo" style="background: #f5f5f5; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-                    <p><strong>Gateway 模式：</strong> 启动后可通过飞书/Telegram/Discord 等平台对话</p>
-                    <p style="margin-top: 10px;"><strong>Agent 模式：</strong> 直接在命令行中对话</p>
-                </div>
-
-                <button class="btn btn-secondary" onclick="switchTab('feishu')">上一步</button>
-                <button class="btn btn-primary" onclick="startNanobot()">🚀 启动 Nanobot</button>
-            </div>
+        <div class="provider-card" data-provider="deepseek" onclick="selectProvider(this)">
+          <div class="icon">🔷</div><div class="name">DeepSeek</div><div class="free">💰 低价</div>
         </div>
-
-        <div class="footer">
-            Nanobot v0.1.4 | 超轻量级个人 AI 助手
+        <div class="provider-card" data-provider="openai" onclick="selectProvider(this)">
+          <div class="icon">🔵</div><div class="name">OpenAI</div><div class="free">GPT-4o</div>
         </div>
+        <div class="provider-card" data-provider="anthropic" onclick="selectProvider(this)">
+          <div class="icon">🟣</div><div class="name">Anthropic</div><div class="free">Claude</div>
+        </div>
+        <div class="provider-card" data-provider="moonshot" onclick="selectProvider(this)">
+          <div class="icon">🌙</div><div class="name">Moonshot</div><div class="free">Kimi</div>
+        </div>
+        <div class="provider-card" data-provider="azure" onclick="selectProvider(this)">
+          <div class="icon">☁️</div><div class="name">Azure</div><div class="free">企业版</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-or-..." autocomplete="off">
+        <div class="form-hint" id="apiHint">openrouter.ai/keys · 免费注册，送 Credits</div>
+      </div>
+
+      <div class="form-group">
+        <label>选择模型</label>
+        <select id="modelSelect">
+          <optgroup label="⭐ OpenRouter（推荐）">
+            <option value="anthropic/claude-opus-4-5">Claude Opus 4.5 ⭐推荐</option>
+            <option value="anthropic/claude-sonnet-4-20250514">Claude Sonnet 4</option>
+            <option value="deepseek-ai/deepseek-chat">DeepSeek V3</option>
+            <option value="openai/gpt-4o">GPT-4o</option>
+            <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+            <option value="google/gemini-2.0-flash">Gemini 2.0 Flash</option>
+            <option value="qwen/qwen-2.5-72b-instruct">Qwen 2.5 72B</option>
+            <option value="mistral/mistral-nemo">Mistral Nemo</option>
+            <option value="meta-llama/llama-3-70b-instruct">Llama 3 70B</option>
+          </optgroup>
+          <optgroup label="DeepSeek">
+            <option value="deepseek/deepseek-chat">DeepSeek Chat</option>
+            <option value="deepseek/deepseek-coder">DeepSeek Coder</option>
+          </optgroup>
+          <optgroup label="OpenAI">
+            <option value="openai/gpt-4o">GPT-4o</option>
+            <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+          </optgroup>
+          <optgroup label="Anthropic">
+            <option value="anthropic/claude-opus-4-5">Claude Opus 4.5</option>
+            <option value="anthropic/claude-sonnet-4-20250514">Claude Sonnet 4</option>
+          </optgroup>
+          <optgroup label="Moonshot">
+            <option value="moonshot/moonshot-v1-8k">Moonshot V1 8K</option>
+            <option value="moonshot/moonshot-v1-32k">Moonshot V1 32K</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="saveProvider()">💾 保存配置 →</button>
+    </div>
+  </div>
+
+  <!-- ── Feishu page ────────────────────────── -->
+  <div id="page-feishu" style="display:none">
+    <div class="card">
+      <div class="card-title">📱 飞书机器人配置</div>
+
+      <div class="toggle-row" onclick="document.getElementById('enableFeishu').click()">
+        <label class="toggle">
+          <input type="checkbox" id="enableFeishu" onchange="toggleFeishu()">
+          <span class="toggle-slider"></span>
+        </label>
+        <div>
+          <div style="font-weight:600">启用飞书机器人</div>
+          <div style="font-size:0.75rem;color:var(--text-secondary)">通过飞书与 Nanobot 对话</div>
+        </div>
+      </div>
+
+      <div id="feishuFields" style="display:none">
+        <hr class="divider">
+        <div class="form-group">
+          <label>App ID</label>
+          <input type="text" id="feishuAppId" placeholder="cli_xxxxxxxxxxxxxxxx">
+          <div class="form-hint">飞书开放平台 → 凭证与基础信息 → App ID</div>
+        </div>
+        <div class="form-group">
+          <label>App Secret</label>
+          <input type="password" id="feishuAppSecret" placeholder="请输入 App Secret">
+          <div class="form-hint">飞书开放平台 → 凭证与基础信息 → App Secret</div>
+        </div>
+        <div class="form-group">
+          <label>Verification Token <span style="color:var(--text-secondary)">(可选)</span></label>
+          <input type="text" id="feishuVT" placeholder="飞书后台配置的 Verification Token">
+        </div>
+        <div class="form-group">
+          <label>Encrypt Key <span style="color:var(--text-secondary)">(可选)</span></label>
+          <input type="text" id="feishuEK" placeholder="飞书后台配置的 Encrypt Key">
+        </div>
+        <div class="form-group">
+          <label>允许的用户</label>
+          <input type="text" id="feishuAllow" placeholder="ou_xxx, ou_yyy（留空允许所有人）">
+          <div class="form-hint">用户的 open_id，多个用逗号分隔</div>
+        </div>
+        <div class="toggle-row" style="padding:0">
+          <label class="toggle">
+            <input type="checkbox" id="feishuMention" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div style="font-weight:500">仅 @mention 时响应</div>
+            <div style="font-size:0.75rem;color:var(--text-secondary)">关闭则在群聊中响应所有消息</div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+      <button class="btn btn-primary btn-full" onclick="saveFeishu()">💾 保存飞书配置 →</button>
+    </div>
+  </div>
+
+  <!-- ── Start page ─────────────────────────── -->
+  <div id="page-start" style="display:none">
+    <div class="card">
+      <div class="card-title">🚀 启动 Nanobot</div>
+
+      <div style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:20px;font-size:0.85rem;line-height:1.8">
+        <p><strong>Gateway 模式：</strong>通过飞书/Telegram/Discord 等平台对话（需先配置渠道）</p>
+        <p style="margin-top:6px"><strong>Agent 模式：</strong>命令行直接对话，无需配置消息渠道</p>
+      </div>
+
+      <div class="form-group">
+        <label>运行模式</label>
+        <select id="runMode">
+          <option value="gateway">Gateway 模式（推荐，配合飞书/Telegram 等）</option>
+          <option value="agent">Agent 模式（命令行对话）</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-success" id="btnStart" onclick="startNanobot()">▶️ 启动 Nanobot</button>
+        <button class="btn btn-danger" id="btnStop" onclick="stopNanobot()" disabled>⏹ 停止</button>
+      </div>
+
+      <div id="startMsg" style="margin-top:14px;font-size:0.82rem"></div>
     </div>
 
-    <script>
-        let selectedProvider = 'bailian';
+    <div class="card">
+      <div class="card-title">📦 版本信息</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.85rem;margin-bottom:12px">
+        <div>
+          <div style="color:var(--text-secondary);margin-bottom:4px">当前版本</div>
+          <div id="verCurrent" style="font-weight:600">—</div>
+        </div>
+        <div>
+          <div style="color:var(--text-secondary);margin-bottom:4px">PyPI 最新版</div>
+          <div id="verLatest" style="font-weight:600">—</div>
+        </div>
+      </div>
+      <div id="verBanner" class="update-banner">⚠️ 有新版本可用！运行 <code>pip install nanobot-ai -U</code> 升级</div>
+    </div>
+  </div>
 
-        // 厂商默认配置
-        const providerDefaults = {
-            'bailian': {
-                baseUrl: 'https://coding.dashscope.aliyuncs.com/v1',
-                model: 'bailian/qwen3.5-plus',
-                apiHint: '阿里云百炼 API Key，可在 bailian.console.aliyun.com 获取',
-                baseUrlHint: '百炼: https://coding.dashscope.aliyuncs.com/v1'
-            },
-            'deepseek': {
-                baseUrl: 'https://api.deepseek.com',
-                model: 'deepseek/deepseek-chat',
-                apiHint: 'DeepSeek API Key，可在 platform.deepseek.com 获取',
-                baseUrlHint: 'DeepSeek: https://api.deepseek.com'
-            },
-            'moonshot': {
-                baseUrl: 'https://api.moonshot.cn/v1',
-                model: 'moonshot/moonshot-v1-8k',
-                apiHint: 'Moonshot API Key，可在 platform.moonshot.cn 获取',
-                baseUrlHint: 'Moonshot: https://api.moonshot.cn/v1'
-            },
-            'zhipuai': {
-                baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-                model: 'zhipuai/glm-4-flash',
-                apiHint: '智谱 AI API Key，可在 open.bigmodel.cn 获取',
-                baseUrlHint: '智谱 AI: https://open.bigmodel.cn/api/paas/v4'
-            },
-            'qwen': {
-                baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-                model: 'qwen/qwen-turbo',
-                apiHint: '阿里云 Qwen API Key，可在 dashscope.console.aliyun.com 获取',
-                baseUrlHint: '通义千问: https://dashscope.aliyuncs.com/compatible-mode/v1'
-            },
-            'siliconflow': {
-                baseUrl: 'https://api.siliconflow.cn/v1',
-                model: 'deepseek-ai/DeepSeek-V2-Chat',
-                apiHint: 'SiliconFlow API Key，可在 cloud.siliconflow.cn 获取',
-                baseUrlHint: 'SiliconFlow: https://api.siliconflow.cn/v1'
-            },
-            'openrouter': {
-                baseUrl: 'https://openrouter.ai/api/v1',
-                model: 'anthropic/claude-opus-4-5',
-                apiHint: 'OpenRouter API Key，可在 openrouter.ai/keys 获取',
-                baseUrlHint: 'OpenRouter: https://openrouter.ai/api/v1'
-            },
-            'openai': {
-                baseUrl: 'https://api.openai.com/v1',
-                model: 'gpt-4o',
-                apiHint: 'OpenAI API Key，可在 platform.openai.com/api-keys 获取',
-                baseUrlHint: 'OpenAI: https://api.openai.com/v1'
-            },
-            'anthropic': {
-                baseUrl: 'https://api.anthropic.com',
-                model: 'claude-opus-4-5',
-                apiHint: 'Anthropic API Key，可在 console.anthropic.com 获取',
-                baseUrlHint: 'Anthropic: https://api.anthropic.com'
-            },
-            'azure': {
-                baseUrl: '',
-                model: 'gpt-4o',
-                apiHint: 'Azure OpenAI API Key 和端点',
-                baseUrlHint: 'Azure 端点 (如 https://xxx.openai.azure.com)'
-            }
-        };
+  <!-- ── Logs page ──────────────────────────── -->
+  <div id="page-logs" style="display:none">
+    <div class="card">
+      <div class="card-title">📋 运行日志</div>
+      <div class="log-panel">
+        <div class="log-toolbar">
+          <span class="dot red"></span>
+          <span class="dot yel"></span>
+          <span class="dot grn"></span>
+          <span class="title" id="logFilePath">~/.nanobot/logs/nanobot.log</span>
+          <button class="icon-btn" style="width:28px;height:28px;font-size:0.75rem;padding:0;border:none" onclick="loadLog()">🔄</button>
+        </div>
+        <div class="log-content" id="logContent">
+          <div class="log-empty">暂无日志内容<br><br>启动 Nanobot 后将显示运行日志</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:0.72rem;color:var(--text-secondary)">
+        自动刷新 · 最新日志在底部 · 滚动到顶部加载更多
+      </div>
+    </div>
+  </div>
 
-        function switchTab(tab) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+</div>
 
-            event.target.classList.add('active');
-            document.getElementById('tab-' + tab).classList.add('active');
-        }
+<!-- Toast -->
+<div class="toast" id="toast"></div>
 
-        function selectProvider(provider) {
-            selectedProvider = provider;
-            document.querySelectorAll('.provider-option').forEach(p => p.classList.remove('selected'));
-            event.target.closest('.provider-option').classList.add('selected');
+<script>
+  // ─── State ────────────────────────────────
+  let selectedProvider = 'openrouter';
+  let statusTimer = null;
+  const PROVIDER_HINTS = {
+    openrouter: 'openrouter.ai/keys · 免费注册，送 Credits',
+    deepseek:   'platform.deepseek.com',
+    openai:     'platform.openai.com/api-keys',
+    anthropic:  'console.anthropic.com',
+    moonshot:   'platform.moonshot.cn',
+    azure:      'Azure Portal → Azure OpenAI',
+  };
 
-            const defaults = providerDefaults[provider];
-            if (defaults) {
-                // 更新提示
-                document.getElementById('apiKeyHint').textContent = defaults.apiHint;
-                document.getElementById('baseUrlHint').textContent = defaults.baseUrlHint;
+  // ─── Theme ────────────────────────────────
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  }
+  (function(){
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.getElementById('themeBtn').textContent = '☀️';
+    }
+  })();
 
-                // 如果 Base URL 为空，填入默认值
-                const baseUrlInput = document.getElementById('baseUrl');
-                if (!baseUrlInput.value && defaults.baseUrl) {
-                    baseUrlInput.value = defaults.baseUrl;
-                }
+  // ─── Tab switch ───────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('[id^="page-"]').forEach(p => p.style.display = 'none');
+    event && event.target && event.target.classList.add('active');
+    document.getElementById('page-' + name).style.display = 'block';
+    if (name === 'logs') loadLog();
+  }
 
-                // 更新模型选项
-                const modelSelect = document.getElementById('model');
-                const currentModel = modelSelect.value;
-                // 检查当前模型是否在列表中
-                const options = Array.from(modelSelect.options).map(o => o.value);
-                if (!options.includes(currentModel)) {
-                    modelSelect.value = defaults.model;
-                }
-            }
-        }
+  // ─── Toast ────────────────────────────────
+  function toast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.className = `toast ${type} show`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 4000);
+  }
 
-        function toggleFeishu() {
-            const enabled = document.getElementById('enableFeishu').checked;
-            document.getElementById('feishuConfig').style.display = enabled ? 'block' : 'none';
-        }
+  // ─── Provider select ──────────────────────
+  function selectProvider(el) {
+    document.querySelectorAll('.provider-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedProvider = el.dataset.provider;
+    document.getElementById('apiHint').textContent = PROVIDER_HINTS[selectedProvider] || '';
+    document.getElementById('apiKey').value = '';
+    document.getElementById('apiKey').focus();
+  }
 
-        function showStatus(message, type) {
-            const status = document.getElementById('status');
-            status.textContent = message;
-            status.className = 'status ' + type;
-            setTimeout(() => {
-                status.className = 'status';
-            }, 5000);
-        }
+  // ─── Feishu toggle ─────────────────────────
+  function toggleFeishu() {
+    const enabled = document.getElementById('enableFeishu').checked;
+    document.getElementById('feishuFields').style.display = enabled ? 'block' : 'none';
+  }
 
-        function saveProvider() {
-            const apiKey = document.getElementById('apiKey').value.trim();
-            const model = document.getElementById('model').value;
-            const baseUrl = document.getElementById('baseUrl').value.trim();
+  // ─── Load config ───────────────────────────
+  async function loadConfig() {
+    try {
+      const r  = await fetch('/api/config');
+      const d  = await r.json();
 
-            if (!apiKey) {
-                showStatus('请输入 API Key', 'error');
-                return;
-            }
+      // Version
+      const ver = d.nanobotVersion || '未知';
+      document.getElementById('statVersion').textContent = ver;
+      document.getElementById('verCurrent').textContent  = ver;
 
-            fetch('/api/save-config', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    provider: selectedProvider,
-                    apiKey: apiKey,
-                    model: model,
-                    baseUrl: baseUrl
-                })
-            }).then(r => r.json()).then(data => {
-                if (data.success) {
-                    showStatus('配置已保存', 'success');
-                    switchTab('feishu');
-                } else {
-                    showStatus(data.error || '保存失败', 'error');
-                }
-            });
-        }
-
-        function saveFeishu() {
-            const enabled = document.getElementById('enableFeishu').checked;
-            
-            if (enabled) {
-                const appId = document.getElementById('feishuAppId').value.trim();
-                const appSecret = document.getElementById('feishuAppSecret').value.trim();
-                
-                if (!appId || !appSecret) {
-                    showStatus('请输入 App ID 和 App Secret', 'error');
-                    return;
-                }
-            }
-
-            fetch('/api/save-feishu', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    enabled: enabled,
-                    appId: document.getElementById('feishuAppId').value.trim(),
-                    appSecret: document.getElementById('feishuAppSecret').value.trim(),
-                    verificationToken: document.getElementById('feishuVerificationToken').value.trim(),
-                    encryptKey: document.getElementById('feishuEncryptKey').value.trim(),
-                    allowFrom: document.getElementById('feishuAllowFrom').value.trim(),
-                    mention: document.getElementById('feishuMention').checked
-                })
-            }).then(r => r.json()).then(data => {
-                if (data.success) {
-                    showStatus('飞书配置已保存', 'success');
-                    switchTab('start');
-                } else {
-                    showStatus(data.error || '保存失败', 'error');
-                }
-            });
-        }
-
-        function startNanobot() {
-            const runMode = document.getElementById('runMode').value;
-            
-            fetch('/api/start', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({mode: runMode})
-            }).then(r => r.json()).then(data => {
-                if (data.success) {
-                    showStatus('Nanobot 已启动！' + (runMode === 'gateway' ? '可在飞书中@机器人对话' : ''), 'success');
-                    document.getElementById('runMode').disabled = true;
-                } else {
-                    showStatus(data.error || '启动失败', 'error');
-                }
-            });
-        }
-
-        // 加载已有配置
-        fetch('/api/config').then(r => r.json()).then(config => {
-            if (config.provider) {
-                selectProvider(config.provider);
-                document.getElementById('apiKey').value = config.apiKey || '';
-                document.getElementById('baseUrl').value = config.baseUrl || '';
-                document.getElementById('model').value = config.model || 'bailian/qwen3.5-plus';
-            } else {
-                // 默认选中 bailian 并填入默认值
-                document.getElementById('baseUrl').value = providerDefaults['bailian'].baseUrl;
-            }
-            if (config.feishu) {
-                document.getElementById('enableFeishu').checked = config.feishu.enabled;
-                document.getElementById('feishuAppId').value = config.feishu.appId || '';
-                document.getElementById('feishuAppSecret').value = config.feishu.appSecret || '';
-                document.getElementById('feishuVerificationToken').value = config.feishu.verificationToken || '';
-                document.getElementById('feishuEncryptKey').value = config.feishu.encryptKey || '';
-                document.getElementById('feishuAllowFrom').value = config.feishu.allowFrom || '';
-                document.getElementById('feishuMention').checked = config.feishu.mention !== false;
-                toggleFeishu();
-            }
+      // Provider
+      if (d.provider) {
+        selectedProvider = d.provider;
+        document.querySelectorAll('.provider-card').forEach(c => {
+          c.classList.toggle('selected', c.dataset.provider === d.provider);
         });
-    </script>
-</body>
-</html>
+        if (d.apiKey) document.getElementById('apiKey').value = d.apiKey;
+        document.getElementById('apiHint').textContent = PROVIDER_HINTS[d.provider] || '';
+        if (d.model) {
+          const opt = document.querySelector(`#modelSelect option[value="${d.model}"]`);
+          if (opt) opt.selected = true;
+        }
+      }
+
+      // Feishu
+      if (d.feishu) {
+        document.getElementById('enableFeishu').checked = !!d.feishu.enabled;
+        toggleFeishu();
+        document.getElementById('feishuAppId').value = d.feishu.appId || '';
+        document.getElementById('feishuVT').value     = d.feishu.verificationToken || '';
+        document.getElementById('feishuEK').value     = d.feishu.encryptKey || '';
+        document.getElementById('feishuAllow').value = d.feishu.allowFrom || '';
+        document.getElementById('feishuMention').checked = d.feishu.mention !== false;
+      }
+
+      // Log path
+      if (d.logFile) document.getElementById('logFilePath').textContent = d.logFile;
+
+      // Check update
+      checkUpdate();
+    } catch(e) { console.error(e); }
+  }
+
+  // ─── Save provider ─────────────────────────
+  async function saveProvider() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { toast('请输入 API Key', 'error'); return; }
+    const model = document.getElementById('modelSelect').value;
+    const body  = { provider: selectedProvider, apiKey, model };
+
+    if (selectedProvider === 'azure') {
+      const ep = prompt('请输入 Azure 端点（如 https://xxx.openai.azure.com）：');
+      if (ep) body.azureEndpoint = ep;
+    }
+
+    const r = await fetch('/api/save-config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (d.success) { toast('✅ 大模型配置已保存', 'success'); switchTab('feishu'); }
+    else           { toast(d.error || '❌ 保存失败', 'error'); }
+  }
+
+  // ─── Save Feishu ───────────────────────────
+  async function saveFeishu() {
+    const enabled = document.getElementById('enableFeishu').checked;
+    const body = {
+      enabled,
+      appId:             document.getElementById('feishuAppId').value.trim(),
+      appSecret:         document.getElementById('feishuAppSecret').value.trim(),
+      verificationToken: document.getElementById('feishuVT').value.trim(),
+      encryptKey:        document.getElementById('feishuEK').value.trim(),
+      allowFrom:         document.getElementById('feishuAllow').value.trim(),
+      mention:           document.getElementById('feishuMention').checked,
+    };
+    if (enabled && !body.appId) { toast('请输入 App ID', 'error'); return; }
+    const r = await fetch('/api/save-feishu', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (d.success) { toast('✅ 飞书配置已保存', 'success'); switchTab('start'); }
+    else           { toast(d.error || '❌ 保存失败', 'error'); }
+  }
+
+  // ─── Start nanobot ────────────────────────
+  async function startNanobot() {
+    const mode = document.getElementById('runMode').value;
+    const btn  = document.getElementById('btnStart');
+    btn.disabled = true; btn.textContent = '⏳ 启动中...';
+    const r  = await fetch('/api/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mode}),
+    });
+    const d = await r.json();
+    btn.disabled = false; btn.textContent = '▶️ 启动 Nanobot';
+    if (d.success) {
+      toast('✅ Nanobot 已启动', 'success');
+      document.getElementById('startMsg').textContent = d.message || '启动成功';
+      updateStatus();
+      startStatusTimer();
+    } else {
+      toast(d.message || d.error || '❌ 启动失败', 'error');
+    }
+  }
+
+  // ─── Stop nanobot ──────────────────────────
+  async function stopNanobot() {
+    const btn = document.getElementById('btnStop');
+    btn.disabled = true; btn.textContent = '⏳ 停止中...';
+    const r = await fetch('/api/stop', { method: 'POST' });
+    const d = await r.json();
+    btn.disabled = false; btn.textContent = '⏹ 停止';
+    if (d.success) {
+      toast('⏹ Nanobot 已停止', 'info');
+      document.getElementById('startMsg').textContent = '已停止';
+      updateStatus();
+    } else {
+      toast(d.message || '❌ 停止失败', 'error');
+    }
+  }
+
+  // ─── Poll status ───────────────────────────
+  async function updateStatus() {
+    try {
+      const r  = await fetch('/api/status');
+      const d  = await r.json();
+      const running = !!d.running;
+
+      document.getElementById('btnStart').disabled = running;
+      document.getElementById('btnStop').disabled  = !running;
+      document.getElementById('runBadge').style.display = running ? 'inline' : 'none';
+      document.getElementById('statPID').textContent    = running ? `PID ${d.pid || '—'}` : '—';
+      document.getElementById('statPID').className       = `value ${running ? 'green' : 'gray'}`;
+
+      if (running && d.uptime !== null) {
+        const s = Math.floor(d.uptime);
+        document.getElementById('statUptime').textContent =
+          s < 60  ? `${s}秒` :
+          s < 3600 ? `${Math.floor(s/60)}分${s%60}秒` :
+                    `${Math.floor(s/3600)}小时${Math.floor(s%3600/60)}分`;
+      } else {
+        document.getElementById('statUptime').textContent = '—';
+      }
+    } catch(e) {}
+  }
+
+  function startStatusTimer() {
+    clearInterval(statusTimer);
+    statusTimer = setInterval(updateStatus, 3000);
+  }
+
+  // ─── Check update ─────────────────────────
+  async function checkUpdate() {
+    try {
+      const r = await fetch('/api/check-update');
+      const d = await r.json();
+      if (d.error) return;
+      document.getElementById('verLatest').textContent = d.latest || '—';
+      const needsUpdate = d.update;
+      document.getElementById('verBanner').classList.toggle('show', needsUpdate);
+      document.getElementById('updateBanner').classList.toggle('show', needsUpdate);
+    } catch(e) {}
+  }
+
+  // ─── Load log ─────────────────────────────
+  let logOffset = 0;
+  async function loadLog() {
+    try {
+      const r = await fetch(`/api/log/read?lines=300&offset=${logOffset}`);
+      const d = await r.json();
+      const el = document.getElementById('logContent');
+      if (!d.log) { el.innerHTML = '<div class="log-empty">暂无日志<br><br>启动 Nanobot 后将显示运行日志</div>'; return; }
+      if (d.log.trim()) {
+        el.textContent = d.log;
+        el.scrollTop = el.scrollHeight;
+      } else if (el.textContent === '') {
+        el.innerHTML = '<div class="log-empty">暂无日志<br><br>启动 Nanobot 后将显示运行日志</div>';
+      }
+    } catch(e) {
+      document.getElementById('logContent').innerHTML = '<div style="color:#f85149;padding:14px">无法加载日志: ${e.message}</div>';
+    }
+  }
+
+  // Auto-refresh log every 5s when on log tab
+  let logTimer = null;
+  const observer = new MutationObserver(() => {
+    const logsTab = document.getElementById('page-logs');
+    if (logsTab && logsTab.style.display !== 'none') {
+      if (!logTimer) logTimer = setInterval(loadLog, 5000);
+    } else {
+      clearInterval(logTimer); logTimer = null;
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // ─── Init ────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    loadConfig();
+    updateStatus();
+    startStatusTimer();
+  });

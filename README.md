@@ -1,110 +1,166 @@
-# Nanobot Windows 一键安装包
+<div align="center">
 
-## 项目说明
+<img src="https://raw.githubusercontent.com/HKUDS/nanobot/main/nanobot_logo.png" alt="Nanobot" width="400">
 
-基于 [HKUDS/nanobot](https://github.com/HKUDS/nanobot) 项目的 Windows 一键安装版本，提供图形化配置界面和系统托盘。
+# 🤖 Nanobot Windows 一键安装版
 
-## 功能特性
+**超轻量级个人 AI 助手 — Windows 原生体验**
 
-- ✅ **一键运行**：双击 `Nanobot.exe` 即可
-- ✅ **系统托盘**：右下角托盘图标，查看状态/启动/停止
-- ✅ **图形化配置**：本地 Web 界面配置大模型和飞书
-- ✅ **智能启动**：首次配置打开网页，已有配置直接运行
-- ✅ **大模型支持**：阿里云百炼、DeepSeek、Moonshot、智谱 AI、通义千问、SiliconFlow、OpenRouter、OpenAI、Anthropic、Azure
-- ✅ **飞书集成**：支持飞书机器人配置
-- ✅ **对话功能**：保留完整对话能力
-- ✅ **本地源码**：包含完整 nanobot 源码，无需网络即可运行
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/HKUDS/nanobot/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/HKUDS/nanobot?style=flat)](https://github.com/HKUDS/nanobot)
 
-## 快速开始
+> 基于 [HKUDS/nanobot](https://github.com/HKUDS/nanobot)（35k+ ⭐）的 Windows 原生版，
+> 配备图形化配置界面 + 系统托盘 + 一键安装程序。
 
-### 方式一：直接运行（推荐）
+</div>
 
-双击 `Nanobot.exe` 即可运行：
-- 首次：自动打开配置页面
-- 已有配置：直接显示托盘图标
+---
+
+## ✨ 功能特性
+
+| 功能 | 说明 |
+|------|------|
+| ⚡ **一键安装** | 双击 `install.bat`，浏览器打开配置界面，完成！ |
+| 🖥 **图形配置** | 本地 Web 界面，配置大模型 + 飞书机器人 |
+| 🟢 **系统托盘** | 最小化到托盘，后台运行，右键菜单 |
+| 🔔 **托盘通知** | 启动/运行状态通知 |
+| 📋 **实时日志** | 内置日志查看器，实时刷新 |
+| 📦 **EXE 打包** | 一键打包成独立可执行文件，双击运行 |
+| 🧩 **多渠道** | 飞书 / Telegram / Discord / WhatsApp 等 |
+| 🤖 **多模型** | OpenRouter / DeepSeek / OpenAI / Claude / Moonshot / Azure |
+
+---
+
+## 🚀 快速开始
+
+### 方式一：安装向导（推荐新手）
+
+```bash
+# 1. 下载并解压本项目
+# 2. 双击运行 install.bat
+install.bat
+```
+
+浏览器会自动打开配置界面，按指引完成设置。
 
 ### 方式二：打包成 EXE
 
 ```bash
-# 运行打包脚本
+# 先运行 install.bat 安装依赖
+install.bat
+
+# 再运行打包
 build.bat
 ```
 
-## 使用方法
+打包后生成 `Nanobot.exe`，双击即可运行。
 
-### 1. 系统托盘（推荐）
-
-双击 `Nanobot.exe` 启动后，右下角显示托盘图标：
-- 右键点击托盘 → "启动 Nanobot" 启动服务
-- 右键点击托盘 → "打开配置页面" 修改配置
-- 右键点击托盘 → "查看日志" 查看运行日志
-- 右键点击托盘 → "退出" 完全关闭
-
-### 2. 配置界面
-
-首次运行会自动打开配置页面：
-- 设置 LLM 提供商和 API Key
-- 配置飞书机器人（可选）
-- 保存后自动启动
-
-### 3. 直接运行模式
-
-使用 `--run` 参数直接启动 nanobot（跳过配置界面）：
+### 方式三：完整安装程序（需要 Inno Setup）
 
 ```bash
-Nanobot.exe --run
+# 1. 安装 Inno Setup 6: https://jrsoftware.org/isinfo.php
+# 2. 编译 setup.iss
+iscc setup.iss
 ```
 
-## 配置说明
+生成 `installer/NanobotSetup-0.1.4.exe`，可分发给其他用户。
 
-### 1. 大模型配置
+---
+
+## 📸 界面预览
+
+```
+┌─────────────────────────────────────────┐
+│  🤖 Nanobot          [🌙] [🔄]          │
+├──────────┬──────────┬───────────────────┤
+│ 版本     │ 状态     │ 运行时长           │
+│ 0.1.4    │ ● 运行中  │ 2小时 34分         │
+├──────────┴──────────┴───────────────────┤
+│ ⚙️ 配置  📱 飞书  🚀 启动  📋 日志       │
+├─────────────────────────────────────────┤
+│  🧠 选择大模型提供商                     │
+│  ┌────────┐ ┌────────┐ ┌────────┐      │
+│  │ 🌐     │ │ 🔷     │ │ 🔵     │      │
+│  │OpenRouter│ DeepSeek│ OpenAI  │      │
+│  │ ⭐推荐  │ │ 💰低价  │ │ GPT-4o │      │
+│  └────────┘ └────────┘ └────────┘      │
+│                                         │
+│  API Key: [••••••••••••••••••••••]     │
+│  模型:    [Claude Opus 4.5      ▼]      │
+│                                         │
+│       [ 💾 保存配置 → ]                  │
+└─────────────────────────────────────────┘
+```
+
+---
+
+## 🧠 大模型配置
 
 | 提供商 | 说明 | 获取地址 |
 |--------|------|----------|
-| 阿里云百炼 | 推荐，Qwen3/GLM5/Kimi | [bailian.console.aliyun.com](https://bailian.console.aliyun.com) |
-| DeepSeek | 国产大模型 | [platform.deepseek.com](https://platform.deepseek.com) |
-| Moonshot | Kimi | [platform.moonshot.cn](https://platform.moonshot.cn) |
-| 智谱 AI | GLM 系列 | [open.bigmodel.cn](https://open.bigmodel.cn) |
-| 通义千问 | Qwen 系列 | [dashscope.console.aliyun.com](https://dashscope.console.aliyun.com) |
-| SiliconFlow | 聚合 API | [cloud.siliconflow.cn](https://cloud.siliconflow.cn) |
-| OpenRouter | 聚合 API | [openrouter.ai/keys](https://openrouter.ai/keys) |
-| OpenAI | GPT-4o | [platform.openai.com](https://platform.openai.com) |
-| Anthropic | Claude 系列 | [console.anthropic.com](https://console.anthropic.com) |
-| Azure | Azure OpenAI | [portal.azure.com](https://portal.azure.com) |
+| 🌐 **OpenRouter** | ⭐推荐，支持 100+ 模型，有免费额度 | [openrouter.ai/keys](https://openrouter.ai/keys) |
+| 🔷 DeepSeek | 国产大模型，价格低 | [platform.deepseek.com](https://platform.deepseek.com) |
+| 🔵 OpenAI | GPT-4o, GPT-4o Mini | [platform.openai.com](https://platform.openai.com) |
+| 🟣 Anthropic | Claude 系列 | [console.anthropic.com](https://console.anthropic.com) |
+| 🌙 Moonshot | Kimi 系列 | [platform.moonshot.cn](https://platform.moonshot.cn) |
+| ☁️ Azure OpenAI | 企业版 | Azure Portal |
 
-### 2. 飞书配置
+---
 
-1. 访问 [飞书开放平台](https://open.feishu.cn/app)
-2. 创建应用 → 启用 Bot 能力
+## 📱 飞书机器人配置
+
+1. 访问 [飞书开放平台](https://open.feishu.cn/app) 创建应用
+2. 启用 **Bot** 能力
 3. 添加权限：`im:message`, `im:message.p2p_msg:readonly`
 4. 添加事件：`im.message.receive_v1`
-5. 获取 App ID 和 App Secret
+5. 在配置界面填写 **App ID** 和 **App Secret**
 
-## 文件结构
+---
+
+## 🗂 文件结构
 
 ```
 nanobot-windows/
-├── install.bat           # 安装/运行脚本
-├── build.bat             # 打包成 EXE
-├── Nanobot.exe           # 打包后的可执行文件 (打包后生成)
-├── nanobot_src/          # nanobot 源码（本地）
-│   ├── nanobot/          # 核心代码
-│   ├── bridge/           # 桥接代码
-│   └── pyproject.toml
-├── config_ui/
-│   ├── server.py         # Flask 配置服务器
-│   ├── pyinstaller.spec # 打包配置
-│   └── templates/
-│       └── index.html    # 配置页面
-└── README.md
+├── install.bat           # 一键安装脚本（自动打开浏览器配置）
+├── build.bat             # PyInstaller 打包脚本
+├── setup.iss             # Inno Setup 安装程序源码
+├── Nanobot.exe           # 打包后的可执行文件（打包后生成）
+└── config_ui/
+    ├── server.py        # Flask 配置服务器 + 托盘管理
+    ├── pyinstaller.spec  # PyInstaller 配置
+    └── templates/
+        └── index.html    # Web 配置界面（响应式 + 深色模式）
 ```
 
-> **注意**：`Nanobot.exe` 和 `nanobot_src/` 目录较大，已提交到仓库。如需自行打包，可参考 `build.bat`。
+---
 
-## 日志位置
+## 🔧 与原版 nanobot 的区别
 
-运行时日志保存在：`%USERPROFILE%\.nanobot\logs\nanobot.log`
+| 对比项 | 原版 nanobot | Windows 版 |
+|--------|-------------|-----------|
+| 安装方式 | 命令行 pip install | 双击 install.bat |
+| 配置方式 | 修改 JSON 文件 | 图形界面点点点 |
+| 系统托盘 | 无 | ✅ 有 |
+| Windows 打包 | 手动 PyInstaller | ✅ 一键 build.bat |
+| 安装程序 | 无 | ✅ setup.iss |
+
+---
+
+## 🆕 更新日志
+
+### v0.1.4（2026-03-22）
+- 🆕 全新深色模式配置界面
+- 🆕 系统托盘支持（后台运行 + 右键菜单）
+- 🆕 实时日志查看器（自动刷新）
+- 🆕 版本更新检测
+- 🆕 进程状态 + 运行时长监控
+- 🐛 修复 install.bat 阻塞窗口问题
+- 🐛 修复打包模式资源路径问题
+- ✨ 支持 100+ 模型（通过 OpenRouter）
+
+---
 
 ## 许可证
 
-MIT License - 与 nanobot 项目一致
+MIT License — 与 [HKUDS/nanobot](https://github.com/HKUDS/nanobot) 项目一致

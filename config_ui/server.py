@@ -1,521 +1,491 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Nanobot Windows 配置服务器
-启动本地Web界面用于配置Nanobot
+- Flask Web 配置界面
+- 系统托盘支持（后台运行）
+- 实时日志查看
+- nanobot 进程管理
 """
 import os
 import sys
 import json
+import socket
 import subprocess
 import threading
-import socket
-import webbrowser
-
-# Windows 控制台编码设置
-if sys.platform == 'win32':
-    os.environ['PYTHONIOENCODING'] = 'utf-8'
-    try:
-        sys.stdout.reconfigure(encoding='utf-8')
-        sys.stderr.reconfigure(encoding='utf-8')
-    except:
-        pass
-
+import time
+import logging
+import re
+import urllib.request
+import urllib.error
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify
+from functools import lru_cache
 
-app = Flask(__name__, template_folder='templates')
+try:
+    from flask import Flask, render_template, request, jsonify, Response
+    import werkzeug.serving
+    werkzeug.serving.WSGIRequestHandler.protocol_version = "HTTP/1.1"
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "flask", "-q"])
+    from flask import Flask, render_template, request, jsonify, Response
 
-# 系统托盘
-tray_icon = None
-tray_port = None
+# ─── 全局配置 ───────────────────────────────────────────
+APP = Flask(__name__, template_folder="templates")
+APP.config["JSON_AS_ASCII"] = False
 
+CONFIG_DIR  = Path.home() / ".nanobot"
+CONFIG_FILE = CONFIG_DIR / "config.json"
+LOG_DIR     = CONFIG_DIR / "logs"
+LOG_FILE    = LOG_DIR / "nanobot.log"
+PID_FILE    = CONFIG_DIR / "nanobot.pid"
 
-def refresh_tray_menu():
-    """刷新托盘菜单（占位函数，会被实际实现替换）"""
-    pass
+NANOBOT_PROCESS = None   # 全局 nanobot 进程
+STOP_EVENT      = threading.Event()
+TRAY_READY      = threading.Event()   # 托盘已初始化信号
 
-
-# 配置目录
-CONFIG_DIR = Path.home() / '.nanobot'
-CONFIG_FILE = CONFIG_DIR / 'config.json'
-# 本地源码路径
-NANOBOT_SRC = Path(__file__).parent.parent / 'nanobot_src'
-NANOBOT_PACKAGE = NANOBOT_SRC / 'nanobot'
-
-# 全局进程
-nanobot_process = None
-
-
-def create_tray_icon():
-    """创建系统托盘图标"""
-    try:
-        from pystray import Icon, Menu, MenuItem
-        from PIL import Image, ImageDraw
-    except ImportError:
-        print("警告: pystray 或 PIL 未安装，系统托盘功能不可用")
-        return None
-
-    # 创建一个简单的图标图像
-    def create_image():
-        # 创建一个 64x64 的图像
-        image = Image.new('RGB', (64, 64), color='#667eea')
-        draw = ImageDraw.Draw(image)
-
-        # 画一个圆形背景
-        draw.ellipse([8, 8, 56, 56], fill='#764ba2')
-
-        # 画一个猫脸 (简化版)
-        # 眼睛
-        draw.ellipse([20, 22, 28, 30], fill='white')
-        draw.ellipse([36, 22, 44, 30], fill='white')
-        draw.ellipse([22, 24, 26, 28], fill='black')
-        draw.ellipse([38, 24, 42, 28], fill='black')
-
-        # 鼻子
-        draw.polygon([(32, 34), (28, 40), (36, 40)], fill='white')
-
-        # 嘴巴
-        draw.line([(32, 40), (32, 46)], fill='white', width=2)
-        draw.line([(32, 46), (24, 50)], fill='white', width=2)
-        draw.line([(32, 46), (40, 50)], fill='white', width=2)
-
-        return image
-
-    def get_menu_items():
-        """获取菜单项"""
-        running = nanobot_process and nanobot_process.poll() is None
-
-        items = [
-            MenuItem('🤖 Nanobot 状态', None, enabled=False),
-            MenuItem('─' * 10, None, enabled=False),
-        ]
-
-        if running:
-            items.extend([
-                MenuItem('✓ 已运行中 (点击打开配置)', lambda: open_config()),
-            ])
-            items.append(MenuItem('停止 Nanobot', stop_from_tray))
-        else:
-            items.extend([
-                MenuItem('○ 未运行', None, enabled=False),
-                MenuItem('启动 Nanobot', start_from_tray),
-            ])
-
-        items.extend([
-            MenuItem('─' * 10, None, enabled=False),
-            MenuItem('打开配置页面', open_config),
-            MenuItem('查看日志', open_log),
-            MenuItem('─' * 10, None, enabled=False),
-            MenuItem('退出', quit_app),
-        ])
-
-        return Menu(*items)
-
-    def open_config():
-        if tray_port:
-            webbrowser.open(f'http://localhost:{tray_port}')
-
-    def open_log():
-        log_file = Path.home() / '.nanobot' / 'logs' / 'nanobot.log'
-        if log_file.exists():
-            subprocess.Popen(['notepad.exe', str(log_file)])
-
-    def start_from_tray(icon, item):
-        # 触发启动
-        try:
-            import requests
-            resp = requests.post(f'http://localhost:{tray_port}/api/start', json={'mode': 'gateway'}, timeout=5)
-            if resp.json().get('success'):
-                refresh_tray_menu()
-        except:
-            pass
-
-    def stop_from_tray(icon, item):
-        global nanobot_process
-        if nanobot_process and nanobot_process.poll() is None:
-            nanobot_process.terminate()
-            refresh_tray_menu()
-
-    def quit_app(icon, item):
-        global nanobot_process
-        # 先停止 nanobot
-        if nanobot_process and nanobot_process.poll() is None:
-            nanobot_process.terminate()
-            try:
-                nanobot_process.wait(timeout=5)
-            except:
-                nanobot_process.kill()
-        # 退出托盘
-        icon.stop()
-
-    def refresh_tray_menu():
-        if tray_icon:
-            tray_icon.menu = get_menu_items()
-            # 更新提示文本
-            running = nanobot_process and nanobot_process.poll() is None
-            tray_icon.title = '🤖 Nanobot - ' + ('运行中' if running else '未运行')
-
-    # 创建图标
-    icon = Icon('nanobot', create_image(), 'Nanobot', get_menu_items())
-
-    # 保存刷新函数到模块级别
-    import sys
-    sys.modules[__name__].refresh_tray_menu = refresh_tray_menu
-
-    return icon
+# ─── 日志配置 ───────────────────────────────────────────
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.StreamHandler(sys.stdout),
+    ],
+)
+logger = logging.getLogger("nanobot-win")
 
 
-def run_tray():
-    """运行系统托盘（阻塞）"""
-    global tray_icon
-    tray_icon = create_tray_icon()
-    if tray_icon:
-        tray_icon.run()
-
-
+# ─── 工具函数 ───────────────────────────────────────────
 def find_free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(('', 0))
+        s.bind(("", 0))
         return s.getsockname()[1]
 
-def load_config():
-    if CONFIG_FILE.exists():
-        with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    return {}
 
-def save_config(data):
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+def load_json(path, default=None):
+    if path.exists():
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            logger.warning("load_json failed %s: %s", path, e)
+    return default if default is not None else {}
+
+
+def save_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
 
-def get_config():
+
+def get_resource_path(relative_path: str) -> Path:
+    """
+    兼容开发模式 和 PyInstaller 打包模式。
+    PyInstaller 下 _MEIPASS == sys._MEIPASS，
+    开发模式下文件直接存在于脚本同级的 templates/ 下。
+    """
+    base = Path(sys._MEIPASS) if hasattr(sys, "_MEIPASS") else Path(__file__).parent
+    return base / relative_path
+
+
+def get_templates_path() -> Path:
+    return get_resource_path("templates")
+
+
+def get_nanobot_executable():
+    """返回 nanobot 的 python -m nanobot 命令前缀。"""
+    return [sys.executable, "-m", "nanobot"]
+
+
+# ─── 配置文件读写 ───────────────────────────────────────
+def load_config() -> dict:
+    return load_json(CONFIG_FILE, {})
+
+
+def save_config(data: dict):
+    save_json(CONFIG_FILE, data)
+
+
+def get_display_config() -> dict:
+    """返回前端需要的配置（隐藏敏感字段）。"""
     config = load_config()
-    result = {}
-    
-    # Provider配置
-    providers = config.get('providers', {})
-    for name, data in providers.items():
-        if data.get('apiKey'):
-            result['provider'] = name
-            result['apiKey'] = data.get('apiKey', '')
-            result['baseUrl'] = data.get('baseUrl', '')
-            break
-    
-    # Model配置
-    agents = config.get('agents', {}).get('defaults', {})
-    result['model'] = agents.get('model', 'bailian/qwen3.5-plus')
-    
-    # Feishu配置
-    channels = config.get('channels', {}).get('feishu', {})
-    result['feishu'] = {
-        'enabled': channels.get('enabled', False),
-        'appId': channels.get('appId', ''),
-        'appSecret': channels.get('appSecret', ''),
-        'verificationToken': channels.get('verificationToken', ''),
-        'encryptKey': channels.get('encryptKey', ''),
-        'allowFrom': ','.join(channels.get('allowFrom', [])),
-        'mention': channels.get('groupPolicy', 'mention') == 'mention'
+    result = {
+        "model":          "anthropic/claude-opus-4-5",
+        "feishu":         {"enabled": False},
+        "nanobotVersion": get_nanobot_version(),
+        "logFile":        str(LOG_FILE),
     }
-    
+
+    providers = config.get("providers", {})
+    for name, pdata in providers.items():
+        if isinstance(pdata, dict) and pdata.get("apiKey"):
+            result["provider"] = name
+            result["apiKey"]   = pdata.get("apiKey", "")
+            break
+
+    agents = config.get("agents", {})
+    defaults = agents.get("defaults", {}) if isinstance(agents, dict) else {}
+    model = defaults.get("model")
+    if model:
+        result["model"] = model
+
+    feishu = config.get("channels", {}).get("feishu", {})
+    if feishu:
+        result["feishu"] = {
+            "enabled":           feishu.get("enabled", False),
+            "appId":             feishu.get("appId", ""),
+            "appSecret":         "****" if feishu.get("appSecret") else "",
+            "verificationToken": feishu.get("verificationToken", ""),
+            "encryptKey":        feishu.get("encryptKey", ""),
+            "allowFrom":         ",".join(feishu.get("allowFrom", [])),
+            "mention":           feishu.get("groupPolicy") != "open",
+        }
+
     return result
 
-@app.route('/')
+
+def get_nanobot_version() -> str:
+    try:
+        r = subprocess.run(
+            [sys.executable, "-m", "nanobot", "--version"],
+            capture_output=True, text=True, timeout=10,
+        )
+        return r.stdout.strip() or r.stderr.strip() or "unknown"
+    except Exception:
+        return "未安装"
+
+
+# ─── nanobot 进程管理 ──────────────────────────────────
+def is_nanobot_running() -> bool:
+    global NANOBOT_PROCESS
+    if NANOBOT_PROCESS is None:
+        return False
+    return NANOBOT_PROCESS.poll() is None
+
+
+def start_nanobot(mode: str = "gateway") -> tuple[bool, str]:
+    global NANOBOT_PROCESS
+
+    if is_nanobot_running():
+        return False, "Nanobot 已在运行中"
+
+    # 确保 nanobot-ai 已安装
+    try:
+        subprocess.run(
+            [sys.executable, "-c", "import nanobot"],
+            capture_output=True, check=True,
+        )
+    except Exception:
+        logger.info("安装 nanobot-ai ...")
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "nanobot-ai", "-q"],
+            capture_output=True,
+        )
+
+    cmd = get_nanobot_executable() + [mode]
+    logger.info("启动命令: %s", " ".join(cmd))
+
+    try:
+        NANOBOT_PROCESS = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            cwd=str(Path.home()),
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+        )
+        # 异步重定向 stdout 到日志文件
+        threading.Thread(
+            target=_stream_log,
+            args=(NANOBOT_PROCESS.stdout, LOG_FILE),
+            daemon=True,
+        ).start()
+
+        # 写 PID
+        save_json(PID_FILE, {"pid": NANOBOT_PROCESS.pid, "mode": mode, "start": time.time()})
+        logger.info("Nanobot 已启动 (PID=%s, mode=%s)", NANOBOT_PROCESS.pid, mode)
+        return True, f"Nanobot 已启动 (PID={NANOBOT_PROCESS.pid})"
+    except Exception as e:
+        logger.error("启动失败: %s", e)
+        return False, str(e)
+
+
+def stop_nanobot() -> tuple[bool, str]:
+    global NANOBOT_PROCESS
+    if not is_nanobot_running():
+        return False, "Nanobot 未运行"
+    try:
+        NANOBOT_PROCESS.terminate()
+        NANOBOT_PROCESS.wait(timeout=10)
+        NANOBOT_PROCESS = None
+        if PID_FILE.exists():
+            PID_FILE.unlink()
+        logger.info("Nanobot 已停止")
+        return True, "Nanobot 已停止"
+    except Exception as e:
+        logger.error("停止失败: %s", e)
+        return False, str(e)
+
+
+def _stream_log(stdout, log_path: Path):
+    """把 nanobot 的 stdout 实时写入日志文件。"""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(log_path, "a", encoding="utf-8", buffering=1) as f:
+            for line in iter(stdout.readline, ""):
+                if not line:
+                    break
+                f.write(line)
+                f.flush()
+    except Exception as e:
+        logger.error("日志写入失败: %s", e)
+
+
+# ─── Flask 路由 ────────────────────────────────────────
+APP.template_folder = str(get_templates_path())
+
+
+@APP.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/api/config')
+
+@APP.route("/api/config")
 def api_config():
-    return jsonify(get_config())
+    return jsonify(get_display_config())
 
-@app.route('/api/save-config', methods=['POST'])
+
+@APP.route("/api/save-config", methods=["POST"])
 def api_save_config():
-    global nanobot_process
+    data    = request.json or {}
+    cfg     = load_config()
 
-    data = request.json
-    provider = data.get('provider')
-    api_key = data.get('apiKey')
-    model = data.get('model')
-    base_url = data.get('baseUrl', '')
+    provider = data.get("provider", "")
+    api_key  = data.get("apiKey", "")
+    model    = data.get("model", "anthropic/claude-opus-4-5")
 
-    config = load_config()
+    # 构造 provider 配置（与 nanobot/openclaw.json 格式一致）
+    if provider in ("openrouter", "openai", "anthropic", "deepseek", "moonshot", "azure"):
+        extra = {}
+        if provider == "azure":
+            extra["endpoint"] = data.get("azureEndpoint", "")
+        cfg["providers"] = {provider: {k: v for k, v in {"apiKey": api_key, **extra}.items() if v}}
+    else:
+        return jsonify({"success": False, "error": f"不支持的 provider: {provider}"}), 400
 
-    # 保存provider配置
-    if 'providers' not in config:
-        config['providers'] = {}
+    cfg.setdefault("agents", {}).setdefault("defaults", {})["model"] = model
+    save_config(cfg)
+    logger.info("配置已保存: provider=%s, model=%s", provider, model)
+    return jsonify({"success": True})
 
-    # 根据provider类型构建配置
-    if provider == 'bailian':
-        config['providers'] = {
-            'bailian': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'openrouter':
-        config['providers'] = {
-            'openrouter': {'apiKey': api_key}
-        }
-    elif provider == 'openai':
-        config['providers'] = {
-            'openai': {'apiKey': api_key}
-        }
-    elif provider == 'anthropic':
-        config['providers'] = {
-            'anthropic': {'apiKey': api_key}
-        }
-    elif provider == 'deepseek':
-        config['providers'] = {
-            'deepseek': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'moonshot':
-        config['providers'] = {
-            'moonshot': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'zhipuai':
-        config['providers'] = {
-            'zhipuai': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'qwen':
-        config['providers'] = {
-            'qwen': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'siliconflow':
-        config['providers'] = {
-            'siliconflow': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
-    elif provider == 'azure':
-        config['providers'] = {
-            'azure': {'apiKey': api_key, 'baseUrl': base_url} if base_url else {'apiKey': api_key}
-        }
 
-    # 保存model配置
-    if 'agents' not in config:
-        config['agents'] = {}
-    if 'defaults' not in config['agents']:
-        config['agents']['defaults'] = {}
-
-    config['agents']['defaults']['model'] = model
-
-    # 如果有feishu配置，保留
-    if 'channels' not in config:
-        config['channels'] = {}
-
-    save_config(config)
-
-    return jsonify({'success': True})
-
-@app.route('/api/save-feishu', methods=['POST'])
+@APP.route("/api/save-feishu", methods=["POST"])
 def api_save_feishu():
-    data = request.json
-    
-    config = load_config()
-    
-    if 'channels' not in config:
-        config['channels'] = {}
-    
-    if data.get('enabled'):
-        allow_from = [x.strip() for x in data.get('allowFrom', '').split(',') if x.strip()]
-        
-        config['channels']['feishu'] = {
-            'enabled': True,
-            'appId': data.get('appId', ''),
-            'appSecret': data.get('appSecret', ''),
-            'verificationToken': data.get('verificationToken', ''),
-            'encryptKey': data.get('encryptKey', ''),
-            'allowFrom': allow_from if allow_from else ['*'],
-            'groupPolicy': 'mention' if data.get('mention') else 'open'
-        }
-    else:
-        config['channels']['feishu'] = {'enabled': False}
-    
-    save_config(config)
-    
-    return jsonify({'success': True})
+    data = request.json or {}
+    cfg  = load_config()
+    cfg.setdefault("channels", {})["feishu"] = {
+        "enabled":           data.get("enabled", False),
+        "appId":             data.get("appId", ""),
+        "appSecret":         data.get("appSecret", ""),
+        "verificationToken": data.get("verificationToken", ""),
+        "encryptKey":        data.get("encryptKey", ""),
+        "allowFrom": (
+            [x.strip() for x in data.get("allowFrom", "").split(",") if x.strip()]
+            or ["*"]
+        ),
+        "groupPolicy": "mention" if data.get("mention") else "open",
+    }
+    save_config(cfg)
+    logger.info("飞书配置已保存: enabled=%s", data.get("enabled"))
+    return jsonify({"success": True})
 
-@app.route('/api/start', methods=['POST'])
+
+@APP.route("/api/start", methods=["POST"])
 def api_start():
-    global nanobot_process
+    mode = (request.json or {}).get("mode", "gateway")
+    ok, msg = start_nanobot(mode)
+    return jsonify({"success": ok, "message": msg})
 
-    data = request.json
-    mode = data.get('mode', 'gateway')
 
-    if nanobot_process and nanobot_process.poll() is None:
-        return jsonify({'success': False, 'error': 'Nanobot 已在运行中'})
-
-    # 确定使用本地源码还是 pip 安装
-    use_local = NANOBOT_PACKAGE.exists()
-
-    # 创建日志目录
-    log_dir = Path.home() / '.nanobot' / 'logs'
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = log_dir / 'nanobot.log'
-
-    try:
-        if use_local:
-            # 使用本地源码：添加到 Python 路径并启动
-            env = os.environ.copy()
-            python_path = str(NANOBOT_SRC)
-            if 'PYTHONPATH' in env:
-                env['PYTHONPATH'] = python_path + os.pathsep + env['PYTHONPATH']
-            else:
-                env['PYTHONPATH'] = python_path
-
-            cmd = [sys.executable, '-m', 'nanobot', mode]
-            cwd = str(NANOBOT_SRC)
-            source_type = '本地源码'
-        else:
-            # 尝试使用 pip 安装的版本
-            cmd = [sys.executable, '-m', 'nanobot', mode]
-            cwd = None
-            env = None
-            source_type = 'PyPI'
-
-        with open(log_file, 'a', encoding='utf-8') as f:
-            f.write(f"\n{'='*50}\n")
-            f.write(f"启动 Nanobot ({source_type})...\n")
-            f.write(f"命令: {' '.join(cmd)}\n")
-            f.write(f"{'='*50}\n")
-
-            nanobot_process = subprocess.Popen(
-                cmd,
-                stdout=f,
-                stderr=subprocess.STDOUT,
-                cwd=cwd,
-                env=env
-            )
-
-        # 更新托盘状态
-        try:
-            refresh_tray_menu()
-        except:
-            pass
-
-        return jsonify({'success': True, 'source': source_type})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
-
-@app.route('/api/stop', methods=['POST'])
+@APP.route("/api/stop", methods=["POST"])
 def api_stop():
-    global nanobot_process
+    ok, msg = stop_nanobot()
+    return jsonify({"success": ok, "message": msg})
 
-    if nanobot_process and nanobot_process.poll() is None:
-        nanobot_process.terminate()
 
-        # 更新托盘状态
-        try:
-            refresh_tray_menu()
-        except:
-            pass
-
-        return jsonify({'success': True})
-
-    return jsonify({'success': False, 'error': 'Nanobot 未运行'})
-
-@app.route('/api/status')
+@APP.route("/api/status")
 def api_status():
-    global nanobot_process
-    
-    if nanobot_process and nanobot_process.poll() is None:
-        return jsonify({'running': True})
-    
-    return jsonify({'running': False})
+    return jsonify({
+        "running": is_nanobot_running(),
+        "pid":     NANOBOT_PROCESS.pid if is_nanobot_running() else None,
+        "uptime":  (
+            round(time.time() - PID_FILE.stat().st_mtime)
+            if PID_FILE.exists() and is_nanobot_running() else None
+        ),
+    })
 
-def open_browser(port):
-    webbrowser.open(f'http://localhost:{port}')
+
+@APP.route("/api/log")
+def api_log():
+    """实时日志流（Server-Sent Events）。"""
+    lines = int(request.args.get("lines", 200))
+    log_data = ""
+    if LOG_FILE.exists():
+        try:
+            with open(LOG_FILE, "r", encoding="utf-8") as f:
+                all_lines = f.readlines()
+                log_data  = "".join(all_lines[-lines:])
+        except Exception:
+            log_data = f"[无法读取日志文件: {LOG_FILE}]"
+
+    def generate():
+        yield f"data: {json.dumps(log_data, ensure_ascii=False)}\n\n"
+        # 后续用轮询方式更新（简单可靠）
+    return Response(generate(), mimetype="text/event-stream")
 
 
-def run_nanobot(mode='gateway'):
-    """直接运行 nanobot（不启动配置界面）"""
-    # 添加源码路径
-    if NANOBOT_PACKAGE.exists():
-        sys.path.insert(0, str(NANOBOT_SRC))
+@APP.route("/api/log/read")
+def api_log_read():
+    """读取日志文件最新 N 行。"""
+    lines  = int(request.args.get("lines", 300))
+    offset = int(request.args.get("offset", 0))
+    log_data = ""
+    has_more = False
+    if LOG_FILE.exists():
+        try:
+            with open(LOG_FILE, "r", encoding="utf-8") as f:
+                all_lines = f.readlines()
+            total     = len(all_lines)
+            start     = max(0, total - lines - offset)
+            log_data  = "".join(all_lines[start:total - offset]) if offset else "".join(all_lines[-lines:])
+            has_more  = total > lines + offset
+        except Exception as e:
+            log_data = f"[无法读取日志: {e}]"
+    return jsonify({"log": log_data, "hasMore": has_more})
 
-    print(f"启动 Nanobot ({mode})...")
-    print(f"配置: {CONFIG_FILE}")
 
-    # 设置环境变量
-    env = os.environ.copy()
-    if NANOBOT_PACKAGE.exists():
-        env['PYTHONPATH'] = str(NANOBOT_SRC)
+@APP.route("/api/check-update")
+def api_check_update():
+    """检查 nanobot 是否有更新。"""
+    try:
+        req = urllib.request.Request(
+            "https://pypi.org/pypi/nanobot-ai/json",
+            headers={"User-Agent": "Nanobot-Windows-Setup"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data   = json.loads(resp.read())
+            latest = data["info"]["version"]
+        current = get_nanobot_version()
+        return jsonify({"current": current, "latest": latest, "update": latest != current})
+    except Exception as e:
+        return jsonify({"error": str(e)})
 
-    # 直接运行
-    cmd = [sys.executable, '-m', 'nanobot', mode]
-    cwd = str(NANOBOT_SRC) if NANOBOT_PACKAGE.exists() else None
+
+# ─── 系统托盘 ──────────────────────────────────────────
+def _run_tray():
+    """在独立线程中运行系统托盘。"""
+    try:
+        import tkinter as tk
+        from PIL import Image, ImageDraw
+    except ImportError:
+        logger.warning("缺少托盘依赖，跳过系统托盘")
+        return
+
+    # 创建托盘图标（用 PIL 画一个简单图标）
+    icon_img = Image.new("RGB", (64, 64), color=(102, 126, 234))
+    draw = ImageDraw.Draw(icon_img)
+    draw.ellipse([8, 8, 56, 56], fill=(255, 255, 255))
+    draw.text((18, 20), "NB", fill=(102, 126, 234))
+
+    # 保存临时图标
+    icon_path = Path(LOG_DIR) / "tray_icon.png"
+    icon_img.save(icon_path)
+
+    root = tk.Tk()
+    root.withdraw()   # 不显示主窗口
+    root.protocol("WM_DELETE_WINDOW", lambda: None)  # 忽略关闭按钮
+
+    import pystray
+    from pystray import MenuItem as MI, Menu
+
+    def on_open(icon, item):
+        # 打开配置页面
+        import webbrowser
+        webbrowser.open(f"http://localhost:{PORT}")
+
+    def on_start(icon, item):
+        if not is_nanobot_running():
+            start_nanobot("gateway")
+
+    def on_stop(icon, item):
+        stop_nanobot()
+
+    def on_quit(icon, item):
+        stop_nanobot()
+        icon.stop()
+        STOP_EVENT.set()
+        root.quit()
+
+    menu = Menu(
+        MI("⚙️  打开配置界面", on_open),
+        MI("▶️  启动 Nanobot",   on_start),
+        MI("⏹  停止 Nanobot",    on_stop),
+        MI("─────────────", lambda _: None, enabled=False),
+        MI("❌ 退出", on_quit),
+    )
+
+    icon = pystray.Icon("nanobot", icon_path, "Nanobot AI 助手", menu)
+    TRAY_READY.set()
+    logger.info("系统托盘已就绪")
+    icon.run()
+
+
+# ─── 启动 ──────────────────────────────────────────────
+if __name__ == "__main__":
+    # 安装托盘依赖
+    for pkg, imp in [("pystray", "pystray"), ("Pillow", "PIL")]:
+        try:
+            __import__(imp)
+        except ImportError:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", pkg, "-q"])
+
+    PORT = find_free_port()
+
+    # 启动托盘线程
+    tray_thread = threading.Thread(target=_run_tray, daemon=True)
+    tray_thread.start()
+    TRAY_READY.wait()  # 等托盘真正就绪
+
+    logger.info("=" * 50)
+    logger.info("Nanobot Windows 配置向导启动中...")
+    logger.info("请在浏览器打开: http://localhost:%s", PORT)
+    logger.info("按 Ctrl+C 可停止服务")
+    logger.info("=" * 50)
+
+    print()
+    print(f"  ╔══════════════════════════════════════════════════╗")
+    print(f"  ║         🤖 Nanobot Windows 配置向导             ║")
+    print(f"  ╠══════════════════════════════════════════════════╣")
+    print(f"  ║                                                  ║")
+    print(f"  ║   浏览器自动打开: http://localhost:{PORT}         ║")
+    print(f"  ║                                                  ║")
+    print(f"  ║   关闭此窗口不会停止 Nanobot                     ║")
+    print(f"  ║   （Nanobot 会在后台继续运行）                   ║")
+    print(f"  ║                                                  ║")
+    print(f"  ╚══════════════════════════════════════════════════╝")
+    print()
 
     try:
-        # 创建日志目录
-        log_dir = Path.home() / '.nanobot' / 'logs'
-        log_dir.mkdir(parents=True, exist_ok=True)
-        log_file = log_dir / 'nanobot.log'
-
-        with open(log_file, 'a', encoding='utf-8') as f:
-            f.write(f"\n{'='*50}\n")
-            f.write(f"启动 Nanobot (命令行模式)...\n")
-            f.write(f"{'='*50}\n")
-            subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT)
-    except Exception as e:
-        print(f"启动失败: {e}")
-        sys.exit(1)
-
-
-def main():
-    """主入口，支持两种模式"""
-    global tray_port
-    args = sys.argv[1:]
-
-    if '--run' in args or '-r' in args:
-        # 直接运行模式
-        mode = 'gateway'
-        if '--mode' in args:
-            idx = args.index('--mode')
-            if idx + 1 < len(args):
-                mode = args[idx + 1]
-        run_nanobot(mode)
-    else:
-        # 配置界面模式（默认）
-        port = find_free_port()
-        tray_port = port
-
-        # 检查是否已有配置
-        config = load_config()
-        has_provider = False
-        providers = config.get('providers', {})
-        for name, data in providers.items():
-            if data.get('apiKey'):
-                has_provider = True
-                break
-
-        if has_provider:
-            # 已有配置，不打开浏览器，只显示托盘
-            print(f"""
-╔═══════════════════════════════════════════════════════════╗
-║                    🤖 Nanobot 已就绪                        ║
-║              超轻量级个人 AI 助手 - Windows 一键安装          ║
-╠═══════════════════════════════════════════════════════════╣
-║   右下角托盘图标可查看状态/启动/停止                          ║
-║   或访问配置页面: http://localhost:{port}                     ║
-╚═══════════════════════════════════════════════════════════╝
-            """)
-        else:
-            # 首次配置，打开浏览器
-            print(f"""
-╔═══════════════════════════════════════════════════════════╗
-║                    🤖 Nanobot 配置向导                       ║
-║              超轻量级个人 AI 助手 - Windows 一键安装          ║
-╠═══════════════════════════════════════════════════════════╣
-║   首次配置中...                                             ║
-║   右下角托盘图标可查看状态/启动/停止                          ║
-║   配置页面: http://localhost:{port}                          ║
-╚═══════════════════════════════════════════════════════════╝
-            """)
-            # 自动打开浏览器
-            threading.Timer(1, open_browser, args=(port,)).start()
-
-        # 启动系统托盘（后台线程）
-        tray_thread = threading.Thread(target=run_tray, daemon=True)
-        tray_thread.start()
-
-        app.run(host='0.0.0.0', port=port, debug=False)
-
-
-if __name__ == '__main__':
-    main()
+        APP.run(
+            host="0.0.0.0",
+            port=PORT,
+            debug=False,
+            threaded=True,
+            use_reloader=False,
+        )
+    except KeyboardInterrupt:
+        logger.info("收到中断信号，停止服务...")
+    finally:
+        stop_nanobot()
+        STOP_EVENT.set()
+        logger.info("服务已停止")
